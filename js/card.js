@@ -1,39 +1,39 @@
-/* Ata de encerramento em PNG 1080x1920, desenhada em Canvas 2D (nada sai da máquina). */
+/* Profecias 2027 em PNG 1080x1920, desenhadas em Canvas 2D (nada sai do aparelho). */
 (function () {
   "use strict";
   var W = 1080, H = 1920;
-  var TIT = '"Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif';
-  var TXT = '"Cormorant Garamond", "Palatino Linotype", "Book Antiqua", Georgia, serif';
-  var SIMB = '"Segoe UI Symbol", "Noto Sans Symbols 2", "Nirmala UI", "Kalinga", sans-serif';
-
-  function fmt(n) { return Math.round(n).toLocaleString("pt-BR"); }
+  var TIT = '"Instrument Serif", "Didot", Georgia, serif';
+  var MONO = '"Space Mono", ui-monospace, Consolas, monospace';
+  var SIMB = '"Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", "Nirmala UI", "Kalinga", sans-serif';
 
   function carregarFontes() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var lista = ["900 80px Cinzel", "700 40px Cinzel", "500 40px Cinzel", "italic 500 40px 'Cormorant Garamond'", "700 40px 'Cormorant Garamond'"];
+    var lista = ["80px 'Instrument Serif'", "italic 80px 'Instrument Serif'", "700 30px 'Space Mono'", "400 30px 'Space Mono'"];
     var p = Promise.all(lista.map(function (f) { return document.fonts.load(f).catch(function () {}); }));
-    var limite = new Promise(function (r) { setTimeout(r, 2500); });
-    return Promise.race([p, limite]);
+    return Promise.race([p, new Promise(function (r) { setTimeout(r, 2500); })]);
   }
-
-  function centro(ctx, txt, y, fonte, cor, esp) {
-    ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = "center";
-    if (esp && "letterSpacing" in ctx) { ctx.letterSpacing = esp + "px"; }
-    ctx.fillText(txt, W / 2, y);
+  function texto(ctx, t, x, y, fonte, cor, alin, esp) {
+    ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = alin || "center";
+    if ("letterSpacing" in ctx) ctx.letterSpacing = (esp || 0) + "px";
+    ctx.fillText(t, x, y);
     if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
   }
-  function ouro(ctx, y0, y1) {
-    var g = ctx.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, "#fff6d8"); g.addColorStop(.45, "#e9c77e"); g.addColorStop(1, "#b98a3e");
-    return g;
+  function encaixar(ctx, t, fonte, max) { // reduz a fonte até caber
+    var m = /(\d+)px/.exec(fonte), tam = +m[1];
+    ctx.font = fonte;
+    while (ctx.measureText(t).width > max && tam > 18) { tam -= 1; ctx.font = fonte.replace(/\d+px/, tam + "px"); }
+    return ctx.font;
   }
-  function linhaOrn(ctx, y, cor) {
-    ctx.strokeStyle = cor; ctx.lineWidth = 2;
-    var g = ctx.createLinearGradient(160, 0, 920, 0);
-    g.addColorStop(0, "transparent"); g.addColorStop(.5, cor); g.addColorStop(1, "transparent");
-    ctx.strokeStyle = g;
-    ctx.beginPath(); ctx.moveTo(160, y); ctx.lineTo(470, y); ctx.moveTo(610, y); ctx.lineTo(920, y); ctx.stroke();
-    centro(ctx, "⊹ ♡ ⊹", y + 12, "34px " + SIMB, "#f7b8d2");
+  function laco(ctx, cx, cy, s) {
+    ctx.save(); ctx.translate(cx - 60 * s, cy - 40 * s); ctx.scale(s, s);
+    var g = ctx.createLinearGradient(0, 0, 0, 80); g.addColorStop(0, "#ffc6e3"); g.addColorStop(1, "#ff7fbf");
+    ctx.fillStyle = g; ctx.strokeStyle = "#c94d8c"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+    var formas = [
+      "M60 36 C44 10 12 6 8 22 C4 38 30 50 60 40Z", "M60 36 C76 10 108 6 112 22 C116 38 90 50 60 40Z",
+      "M55 42 L38 76 L48 72 L52 78 L60 46Z", "M65 42 L82 76 L72 72 L68 78 L60 46Z"];
+    formas.forEach(function (d) { var p = new Path2D(d); ctx.fill(p); ctx.stroke(p); });
+    ctx.beginPath(); ctx.ellipse(60, 38, 9, 8, 0, 0, Math.PI * 2); ctx.fillStyle = "#ff9ccf"; ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
 
   function desenhar(D) {
@@ -41,111 +41,60 @@
     cv.width = W; cv.height = H;
     var ctx = cv.getContext("2d");
 
-    // veludo
-    var g = ctx.createLinearGradient(0, 0, W * .3, H);
-    g.addColorStop(0, "#4a1240"); g.addColorStop(.45, "#2a0b2c"); g.addColorStop(1, "#16051a");
+    // céu
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#060a1c"); g.addColorStop(.6, "#121a45"); g.addColorStop(1, "#1d1650");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    var r = ctx.createRadialGradient(W / 2, 0, 0, W / 2, 0, 900);
-    r.addColorStop(0, "rgba(255,255,255,.10)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    var r = ctx.createRadialGradient(W / 2, H + 150, 0, W / 2, H + 150, 1100);
+    r.addColorStop(0, "rgba(255,156,207,.25)"); r.addColorStop(1, "rgba(255,156,207,0)");
     ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
-    var r2 = ctx.createRadialGradient(W / 2, H + 200, 0, W / 2, H + 200, 1100);
-    r2.addColorStop(0, "rgba(255,143,189,.22)"); r2.addColorStop(1, "rgba(255,143,189,0)");
-    ctx.fillStyle = r2; ctx.fillRect(0, 0, W, H);
-    // damasco discreto
-    ctx.fillStyle = "rgba(255,255,255,.035)";
-    for (var y = 40; y < H; y += 80) for (var x = (y / 80 % 2) * 40; x < W; x += 80) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-9, -9, 18, 18); ctx.restore();
-    }
-    // brilhos
-    var gl = ["˚", "₊", "⊹", "♡", "✧", "⋆"], cores = ["#f7b8d2", "#e9c77e", "#d6c3ff"];
-    var seed = 7;
-    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    for (var i = 0; i < 46; i++) {
-      ctx.globalAlpha = .25 + rnd() * .5;
-      ctx.font = (18 + rnd() * 34).toFixed(0) + "px " + SIMB;
-      ctx.fillStyle = cores[i % 3]; ctx.textAlign = "center";
-      ctx.fillText(gl[i % gl.length], 60 + rnd() * (W - 120), 60 + rnd() * (H - 120));
+    // estrelas fixas (sem aleatório, para a imagem sair sempre igual)
+    var semente = 7;
+    function rnd() { semente = (semente * 16807) % 2147483647; return semente / 2147483647; }
+    for (var i = 0; i < 260; i++) {
+      ctx.fillStyle = ["#ffffff", "#e4e8f7", "#c6b8ff", "#8ff0d2"][i % 4];
+      ctx.globalAlpha = .25 + rnd() * .65;
+      ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, .6 + rnd() * 1.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-
-    // moldura dupla
-    ctx.strokeStyle = "rgba(233,199,126,.75)"; ctx.lineWidth = 3;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
-    ctx.strokeStyle = "rgba(233,199,126,.35)"; ctx.lineWidth = 2;
-    ctx.strokeRect(64, 64, W - 128, H - 128);
-    ["✦"].forEach(function (c) {
-      ctx.font = "40px " + SIMB; ctx.fillStyle = "#e9c77e"; ctx.textAlign = "center";
-      ctx.fillText(c, 56, 70); ctx.fillText(c, W - 56, 70); ctx.fillText(c, 56, H - 42); ctx.fillText(c, W - 56, H - 42);
-    });
-
-    // cabeçalho
-    centro(ctx, D.enfeite_esq, 190, "52px " + SIMB, "#f7b8d2", 4);
-    ctx.save();
-    ctx.shadowColor = "rgba(255,143,189,.5)"; ctx.shadowBlur = 40;
-    centro(ctx, D.titulo, 330, "900 150px " + TIT, ouro(ctx, 200, 340), 10);
+    // roda
+    ctx.save(); ctx.globalAlpha = .12; ctx.strokeStyle = "#c6b8ff"; ctx.lineWidth = 2;
+    [700, 600, 470].forEach(function (rr) { ctx.beginPath(); ctx.arc(W / 2, 1060, rr, 0, Math.PI * 2); ctx.stroke(); });
+    for (var k = 0; k < 12; k++) { var a = k * Math.PI / 6; ctx.beginPath(); ctx.moveTo(W / 2 + 470 * Math.cos(a), 1060 + 470 * Math.sin(a)); ctx.lineTo(W / 2 + 700 * Math.cos(a), 1060 + 700 * Math.sin(a)); ctx.stroke(); }
     ctx.restore();
-    centro(ctx, D.enfeite_dir, 420, "52px " + SIMB, "#f7b8d2", 4);
-    centro(ctx, "ATA DE ENCERRAMENTO · WRAPPED 2026", 500, "700 30px " + TIT, "#e9c77e", 5);
-    centro(ctx, "sessões de " + D.periodo.de + " a " + D.periodo.ate, 556, "italic 500 40px " + TXT, "rgba(248,239,220,.85)");
 
-    // números (2x2)
-    var nums = [
-      [fmt(D.total), "MENSAGENS"],
-      [D.dias_ativos + "/" + D.periodo.dias, "DIAS COM SESSÃO"],
-      [fmt(D.recorde.msgs), "RECORDE · " + D.recorde.dia.slice(0, 5)],
-      [fmt(D.tipos.audio), "ÁUDIOS"]
-    ];
-    nums.forEach(function (n, i) {
-      var cx = i % 2 === 0 ? 300 : 780, cy = 680 + Math.floor(i / 2) * 200;
-      ctx.fillStyle = "rgba(0,0,0,.22)";
-      ctx.strokeStyle = "rgba(233,199,126,.4)"; ctx.lineWidth = 2;
-      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - 215, cy - 70, 430, 175, 22); ctx.fill(); ctx.stroke(); }
-      ctx.textAlign = "center";
-      ctx.font = "900 84px " + TIT; ctx.fillStyle = ouro(ctx, cy - 30, cy + 40);
-      ctx.fillText(n[0], cx, cy + 30);
-      ctx.font = "700 24px " + TIT; ctx.fillStyle = "#f7b8d2";
-      if ("letterSpacing" in ctx) ctx.letterSpacing = "4px";
-      ctx.fillText(n[1], cx, cy + 78);
-      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+    // moldura
+    ctx.strokeStyle = "rgba(228,232,247,.35)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(46, 46, W - 92, H - 92, 34) : ctx.rect(46, 46, W - 92, H - 92); ctx.stroke();
+
+    // topo
+    laco(ctx, W / 2, 118, 1.15);
+    texto(ctx, D.enfeite_esq + " " + D.titulo + " " + D.enfeite_dir, W / 2, 232, "italic 52px " + TIT + ", " + SIMB, "#ffffff");
+    texto(ctx, "PROFECIAS DO ORÁCULO", W / 2, 300, "700 30px " + MONO, "#8ff0d2", "center", 9);
+    var gr = ctx.createLinearGradient(0, 320, 0, 470);
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#ffc6e3");
+    texto(ctx, "2027", W / 2, 462, "190px " + TIT, gr);
+
+    // cartas
+    var y0 = 560, alt = 152, cartas = D.cartas;
+    cartas.forEach(function (c, i) {
+      var y = y0 + i * alt;
+      ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.strokeStyle = "rgba(228,232,247,.22)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(96, y, W - 192, alt - 22, 22) : ctx.rect(96, y, W - 192, alt - 22); ctx.fill(); ctx.stroke();
+      // símbolo em arco
+      ctx.fillStyle = "#e3dcfb"; ctx.beginPath(); ctx.arc(170, y + 65, 44, 0, Math.PI * 2); ctx.fill();
+      texto(ctx, c.simbolo, 170, y + 82, "46px " + SIMB, "#191c48");
+      texto(ctx, c.nome, 238, y + 58, encaixar(ctx, c.nome, "italic 46px " + TIT, 400), "#ffffff", "left");
+      texto(ctx, (c.numeral + " · " + c.carta).toUpperCase(), W - 130, y + 52, "700 21px " + MONO, "#ff9ccf", "right", 3);
+      texto(ctx, c.curta, 238, y + 104, encaixar(ctx, c.curta, "28px " + MONO, W - 238 - 130), "#e4e8f7", "left");
     });
 
-    linhaOrn(ctx, 1120, "#e9c77e");
-
-    // cadeiras
-    centro(ctx, "AS CADEIRAS DO CONSELHO", 1200, "700 32px " + TIT, "#e9c77e", 6);
-    var lista = D.pessoas.slice().sort(function (a, b) { return b.msgs - a.msgs; });
-    var max = lista[0].msgs, rom = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
-    var tituloDe = {};
-    D.decretos.forEach(function (d) { tituloDe[d.nome] = d.premios[0]; });
-    lista.forEach(function (p, i) {
-      var y = 1262 + i * 70;
-      ctx.textAlign = "left";
-      ctx.font = "900 30px " + TIT; ctx.fillStyle = "#e9c77e"; ctx.fillText(rom[i], 150, y);
-      ctx.font = "700 40px " + TXT; ctx.fillStyle = "#fff1c9"; ctx.fillText(p.nome + (i === 0 ? "  ♛" : ""), 230, y);
-      var tp = tituloDe[p.nome];
-      ctx.font = "italic 500 28px " + TXT; ctx.fillStyle = "rgba(247,184,210,.9)";
-      ctx.fillText(tp ? tp.titulo : "", 230, y + 33);
-      ctx.textAlign = "right"; ctx.font = "700 32px " + TIT; ctx.fillStyle = "#f8efdc";
-      ctx.fillText(fmt(p.msgs), 930, y);
-      ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fillRect(700, y + 14, 230, 6);
-      ctx.fillStyle = "#e9c77e"; ctx.fillRect(700, y + 14, 230 * p.msgs / max, 6);
-    });
-
-    // rodapé com destaques
-    var hp = D.horas.indexOf(Math.max.apply(null, D.horas));
-    var sm = D.semana_media_seg0, dp = sm.indexOf(Math.max.apply(null, sm));
-    var dias = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
-    centro(ctx, "Maior KKKK: " + D.maior_kkk.n + " letras K, por " + D.maior_kkk.a, 1760, "italic 700 38px " + TXT, "#fff1c9");
-    centro(ctx, "pico às " + hp + "h · " + dias[dp] + " é o dia mais agitado", 1810, "italic 500 34px " + TXT, "rgba(248,239,220,.8)");
-
-    // lacre
-    var lx = W / 2, ly = 1052;
-    var lg = ctx.createRadialGradient(lx - 14, ly - 16, 4, lx, ly, 48);
-    lg.addColorStop(0, "#e05a84"); lg.addColorStop(.6, "#b02a55"); lg.addColorStop(1, "#6d1031");
-    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 46, 0, Math.PI * 2); ctx.fill();
-    ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(255,217,230,.45)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(lx, ly, 36, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-    centro(ctx, "♡", ly + 17, "48px " + SIMB, "#ffd9e6");
+    // rodapé
+    var yr = y0 + cartas.length * alt + 34;
+    var ap = D.aproximar[0];
+    texto(ctx, "DUPLA DE 2027", W / 2, yr, "700 24px " + MONO, "#8ff0d2", "center", 7);
+    texto(ctx, ap.a + " ୨୧ " + ap.b, W / 2, yr + 62, "italic 56px " + TIT + ", " + SIMB, "#ffffff");
+    texto(ctx, "previsão de zoeira · números reais de " + D.periodo.de + " a " + D.periodo.ate, W / 2, H - 92, "22px " + MONO, "rgba(228,232,247,.7)");
     return cv;
   }
 
@@ -161,5 +110,5 @@
       });
     });
   }
-  window.ConselhoCard = { gerar: gerar, desenhar: desenhar };
+  window.OraculoCard = { gerar: gerar, desenhar: desenhar };
 })();

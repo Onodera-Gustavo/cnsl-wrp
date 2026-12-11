@@ -1,7 +1,7 @@
-/* ⋅˚₊‧ ୨୧ ‧₊˚ ⋅ conselho ⊹₊˚⊹♡ · motor das telas (stories) */
+/* ⋅˚₊‧ ୨୧ ‧₊˚ ⋅ conselho ⊹₊˚⊹♡ · Previsão 2027 · motor das telas (stories) */
 (function () {
   "use strict";
-  var D = window.CONSELHO;
+  var D = window.PREVISAO;
   var Q = new URLSearchParams(location.search);
   var FOTO = Q.get("foto") === "1";
   var palco = document.getElementById("palco");
@@ -11,252 +11,232 @@
 
   // ---------- utilidades ----------
   function fmt(n) { return Math.round(n).toLocaleString("pt-BR"); }
-  function fmt1(n) { return (Math.round(n * 10) / 10).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
-  function pct(x) { return fmt1(x * 100) + "%"; }
+  function pc(x) { var s = (Math.round(x * 1000) / 10).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); return s + "%"; }
+  function v2(x) { return x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function pts(x) { var d = Math.round(x * 1000) / 10; return (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d).toLocaleString("pt-BR", { minimumFractionDigits: 1 }); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function ddmm(iso) { var p = iso.split("-"); return p[2] + "/" + p[1]; }
-  var SEM = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-  var SEM_LONGO = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
-  var ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII", "XXIV", "XXV"];
-  var P = D.pessoas;
-  function porCampo(c) { return P.slice().sort(function (a, b) { return b[c] - a[c]; }); }
-  function cit(k) {
-    var c = D.citacoes[k];
-    return '<blockquote class="citacao">“' + esc(c.texto) + '”<cite>' + esc(c.autor) + " · " + esc(c.quando.replace(", ", " às ").slice(0, 19)) + "</cite></blockquote>";
-  }
-  function cantos() { return '<span class="canto c1">✦</span><span class="canto c2">✦</span><span class="canto c3">✦</span><span class="canto c4">✦</span>'; }
-  function sessao(i, extra) { return '<div class="sessao"><span class="orn">୨୧</span> Sessão ' + ROMANO[i] + (extra ? " · " + extra : "") + ' <span class="orn">୨୧</span></div>'; }
-  function cadeiras(lista, campo, fmtv) {
-    var max = lista[0][campo] || 1;
-    return '<ol class="cadeiras">' + lista.map(function (p, i) {
-      return '<li style="transition-delay:' + (i * 90) + 'ms"><span class="pos">' + ROMANO[i] + '</span><span class="nm">' + esc(p.nome) + '</span><span class="vl">' + (fmtv ? fmtv(p[campo]) : fmt(p[campo])) + '</span><span class="br"><i data-w="' + (p[campo] / max * 100).toFixed(1) + '"></i></span></li>';
-    }).join("") + "</ol>";
-  }
-  function colunas(vals, rotulos, picoIdx, titulos) {
-    var max = Math.max.apply(null, vals) || 1;
-    return '<div class="grafico"><div class="colunas">' + vals.map(function (v, i) {
-      return '<i class="' + (i === picoIdx ? "pico" : "") + '" style="height:' + Math.max(1, v / max * 100).toFixed(1) + '%;transition-delay:' + (i * 25) + 'ms" title="' + esc(titulos[i]) + '"></i>';
-    }).join("") + '</div><div class="eixo">' + rotulos.map(function (r) { return "<span>" + r + "</span>"; }).join("") + "</div></div>";
-  }
-  function contador(n, fmtf) { return '<span class="cont" data-n="' + n + '" data-f="' + (fmtf || "") + '">' + (FOTO ? (fmtf === "1" ? fmt1(n) : fmt(n)) : "0") + "</span>"; }
+  function nome(n) { return '<span class="nome">' + esc(n) + "</span>"; }
+  function ddmm(d) { return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  var ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
+  function laco(cls) { return '<span class="' + cls + '"><svg viewBox="0 0 120 80"><use href="#laco"/></svg></span>'; }
+  function cantos() { return '<span class="estrela-canto c1">✦</span><span class="estrela-canto c2">✦</span><span class="estrela-canto c3">✧</span><span class="estrela-canto c4">✧</span>'; }
+  function selo(txt) { return '<div class="selo"><span class="orn">୨୧</span> ' + txt + ' <span class="orn">୨୧</span></div>'; }
+  function contador(n) { return '<span class="cont" data-n="' + n + '">' + (FOTO ? fmt(n) : "0") + "</span>"; }
 
-  // ---------- números derivados ----------
-  var rec = D.recorde;
-  var horaPico = D.horas.indexOf(Math.max.apply(null, D.horas));
-  var semMed = D.semana_media_seg0;
-  var diaPico = semMed.indexOf(Math.max.apply(null, semMed));
-  var diaMenor = semMed.indexOf(Math.min.apply(null, semMed));
-  var madrugadona = D.horas[3] + D.horas[4] + D.horas[5];
-  var coruja = porCampo("madrugada_pct")[0];
-  var cedo = porCampo("cedo_pct")[0];
-  var kk = D.maior_kkk;
-  var kkTotal = 0, hahaha = 0;
-  D.risos.forEach(function (r) { if (r[0] === "kkkk") kkTotal = r[1]; else hahaha += r[1]; });
-  var porMsgs = porCampo("msgs"), porPal = porCampo("palavras"), porAud = porCampo("audios"), porFig = porCampo("figurinhas");
-  var maxDia = Math.max.apply(null, D.por_dia.map(function (d) { return d[1]; }));
+  // datas das janelas (primeiras e últimas duas semanas)
+  function data(br) { var p = br.split("/"); return new Date(+p[2], +p[1] - 1, +p[0]); }
+  var d0 = data(D.periodo.de), d1 = data(D.periodo.ate);
+  var j0 = new Date(d0.getTime() + 13 * 864e5), j1 = new Date(d1.getTime() - 13 * 864e5);
+  var meio = new Date(D.meio + "T00:00:00"), vespera = new Date(meio.getTime() - 864e5);
+  var trono = D.trono; // já ordenado pelas últimas duas semanas
+  var subiu = trono.slice().sort(function (a, b) { return (b.fim - b.ini) - (a.fim - a.ini); });
+  var rei = trono[0], caido = subiu[subiu.length - 1];
+  var posCaido = trono.indexOf(caido) + 1;
 
   // ---------- telas ----------
   var T = [];
-  function tela(tema, dur, html, extra) { T.push({ tema: tema, dur: dur, html: html, martelo: extra && extra.martelo }); }
+  function tela(tipo, dur, html, extra) { T.push({ tipo: tipo, dur: dur, html: html, revela: extra && extra.revela }); }
 
   // 0 capa
-  tela("veludo", 7000, function () {
+  tela("noite", 7000, function () {
     return '<div class="capa">' +
       '<div class="orn-top">' + esc(D.enfeite_esq) + '</div>' +
       '<h1 class="nome-grupo">' + esc(D.titulo) + '</h1>' +
       '<div class="orn-bot">' + esc(D.enfeite_dir) + '</div>' +
-      '<div class="lacre grande"><span>♡</span></div>' +
-      '<div class="ata">ATA OFICIAL DO WRAPPED</div>' +
-      '<p class="sub">Sessões de ' + D.periodo.de + ' a ' + D.periodo.ate + '</p>' +
-      cit("abertura") +
-      '<div class="dica-toque">TOQUE PARA ABRIR A SESSÃO</div></div>';
+      '<div class="bola"><div class="esfera"></div><div class="base"></div>' + laco("laco-bola") + '</div>' +
+      '<div class="ano">PREVISÃO</div><div class="ano2">2027</div>' +
+      '<p class="sub">O oráculo leu <span class="num">' + fmt(D.total) + '</span> mensagens e viu o que vem por aí.</p>' +
+      '<div class="dica-toque">TOQUE PARA CONSULTAR</div></div>';
   });
 
-  // 1 presença
-  tela("perg", 7000, function () {
-    var cal = "";
-    D.por_dia.forEach(function (d) {
-      var a = 0.18 + 0.82 * d[1] / maxDia;
-      cal += '<i style="opacity:' + a.toFixed(2) + '" title="' + ddmm(d[0]) + ": " + fmt(d[1]) + ' mensagens"></i>';
-    });
-    return cantos() + sessao(0, "Livro de presença") +
-      '<h2 class="titulo">Nenhum dia de recesso</h2>' +
-      '<div class="numerao">' + D.dias_ativos + '<span style="font-size:.45em">/' + D.periodo.dias + '</span></div>' +
-      '<div class="unidade">dias com sessão</div>' +
-      '<div class="calendario" aria-label="Um quadrado por dia; mais escuro, mais mensagens">' + cal + '</div>' +
-      '<div class="cal-legenda">menos <i style="background:var(--lacre);opacity:.2"></i><i style="background:var(--lacre);opacity:.55"></i><i style="background:var(--lacre)"></i> mais</div>' +
-      '<p class="txt">Até o dia mais calmo, <b>' + D.menor_dia.dia.slice(0, 5) + '</b>, teve <b>' + fmt(D.menor_dia.msgs) + '</b> mensagens.</p>';
+  // 1 como o oráculo leu
+  tela("carta", 10000, function () {
+    return laco("laco-topo") + cantos() + selo("O método") +
+      '<h2 class="titulo">Como o oráculo <em>leu</em> vocês</h2>' +
+      '<div class="trio">' +
+      '<div><span class="num">' + fmt(D.total) + '</span><span>mensagens, de ' + D.periodo.de.slice(0, 5) + ' a ' + D.periodo.ate.slice(0, 5) + '</span></div>' +
+      '<div><span class="num">' + fmt(D.respostas) + '</span><span>respostas: alguém falou e outro respondeu em até 3 minutos</span></div>' +
+      '<div><span class="num">' + fmt(D.mencoes) + '</span><span>menções com @</span></div>' +
+      '</div>' +
+      '<p class="txt">Comparou o começo (até ' + ddmm(vespera) + ') com o fim. <b>Afinidade</b> é o quanto uma dupla se responde além do que o volume de cada um explica.</p>' +
+      '<div class="regua"><div class="faixa"><i style="left:40%"></i></div><div class="rot"><span>0,6 · se ignoram</span><span>1,0 · normal</span><span>1,6 · grudados</span></div></div>' +
+      '<p class="mini">As profecias são zoeira. Os porquês são números de verdade.</p>';
   });
 
-  // 2 total
-  tela("veludo", 6500, function () {
-    return cantos() + sessao(1, "Plenário") +
-      '<h2 class="titulo">O conselho registrou</h2>' +
-      '<div class="numerao">' + contador(D.total) + '</div>' +
-      '<div class="unidade">mensagens</div>' +
-      '<div class="linha-orn">⊹ ♡ ⊹</div>' +
-      '<p class="sub">Média de <b>' + fmt(D.media_dia) + '</b> por dia e <b>' + fmt(D.palavras_total) + '</b> palavras escritas.</p>' +
-      '<p class="mini">Isso sem contar o que ninguém transcreveu: ' + fmt(D.tipos.audio) + ' áudios.</p>';
-  }, { martelo: true });
-
-  // 3 tipos
-  tela("perg", 7000, function () {
-    var t = D.tipos;
-    var itens = [["✍", "textos", t.texto], ["🎙", "áudios", t.audio], ["🃏", "figurinhas", t.figurinha], ["🖼", "imagens", t.imagem], ["🎞", "vídeos", t.video], ["✨", "GIFs", t.gif], ["🗑", "apagadas", t.apagada], ["🗳", "enquetes", t.enquete]];
-    var max = t.texto;
-    return cantos() + sessao(2, "Protocolo") +
-      '<h2 class="titulo">O que entrou na pauta</h2>' +
-      '<ul class="tipos">' + itens.map(function (x) {
-        return '<li><span class="ic">' + x[0] + '</span><span>' + x[1] + '</span><b>' + fmt(x[2]) + '</b><span class="bar"><i data-w="' + Math.max(.6, x[2] / max * 100).toFixed(1) + '"></i></span></li>';
-      }).join("") + '</ul>';
+  // 2 a balança do poder
+  tela("noite", 10000, function () {
+    var max = 0.26;
+    var linhas = trono.map(function (p, i) {
+      var a = p.ini / max * 100, b = p.fim / max * 100, up = p.fim >= p.ini;
+      var l = Math.min(a, b), w = Math.abs(b - a);
+      return '<div class="linha" style="transition-delay:' + (i * 90) + 'ms" title="' + esc(p.nome) + ': ' + pc(p.ini) + ' no começo, ' + pc(p.fim) + ' no fim">' +
+        '<span class="nm">' + esc(p.nome) + '</span>' +
+        '<span class="trilho"><span class="seg ' + (up ? "sobe" : "cai") + '" style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></span>' +
+        '<span class="ponto ini" style="left:' + a.toFixed(1) + '%"></span><span class="ponto fim" style="left:' + b.toFixed(1) + '%"></span></span>' +
+        '<span class="vl">' + pc(p.fim) + '<small class="' + (up ? "up" : "dn") + '">' + pts(p.fim - p.ini) + ' pts</small></span></div>';
+    }).join("");
+    return cantos() + selo("Sinal I") +
+      '<h2 class="titulo">A balança do poder <em>virou</em></h2>' +
+      '<p class="sub">fatia de cada um nas mensagens do grupo</p>' +
+      '<div class="balanca">' + linhas + '</div>' +
+      '<div class="legenda"><span><i class="lg-ini"></i>' + ddmm(d0) + ' a ' + ddmm(j0) + '</span><span><i class="lg-fim"></i>' + ddmm(j1) + ' a ' + ddmm(d1) + '</span><span><i class="lg-sobe"></i>subiu</span><span><i class="lg-cai"></i>caiu</span></div>';
   });
 
-  // 4 dia recorde
-  tela("veludo", 9000, function () {
-    var hs = rec.horas, pk = hs.indexOf(Math.max.apply(null, hs));
-    var tit = hs.map(function (v, h) { return h + "h: " + v + " mensagens"; });
-    return cantos() + sessao(3, "Sessão histórica") +
-      '<h2 class="titulo">' + rec.dia.slice(0, 5) + ', uma ' + rec.semana + '</h2>' +
-      '<div class="numerao medio">' + contador(rec.msgs) + '</div>' +
-      '<div class="unidade">mensagens num dia só</div>' +
-      colunas(hs, ["0h", "6h", "12h", "18h", "23h"], pk, tit) +
-      '<div class="rotulo-pico">pico às ' + pk + 'h, com ' + hs[pk] + ' mensagens</div>' +
-      '<p class="txt">O dia em que o grupo descobriu que dava pra postar <b>status de grupo</b> e <b>bielzepam</b> narrou uma guerra épica dos “sovietes”.</p>' +
-      cit("recorde_status");
-  }, { martelo: true });
+  // 3 profecia do trono
+  tela("carta", 9000, function () {
+    return laco("laco-topo") + cantos() + selo("Profecia I") +
+      '<h2 class="titulo">Em 2027 o trono <em>troca de dono</em></h2>' +
+      '<div class="duelo">' +
+      '<div class="sobe"><div class="ic">☀\uFE0E</div><div class="quem">' + esc(rei.nome) + '</div><div class="verbo">sobe ao trono</div><div class="de">de ' + pc(rei.ini) + '<br>para ' + pc(rei.fim) + '</div></div>' +
+      '<div class="cai"><div class="ic">♛\uFE0E</div><div class="quem">' + esc(caido.nome) + '</div><div class="verbo">cai do trono</div><div class="de">de ' + pc(caido.ini) + '<br>para ' + pc(caido.fim) + '</div></div>' +
+      '</div>' +
+      '<p class="txt">Nas últimas duas semanas, ' + nome(rei.nome) + ' já foi quem mais falou. ' + nome(caido.nome) + ', dono de quase um quarto do grupo em outubro, caiu para o ' + posCaido + 'º lugar.</p>' +
+      '<p class="mini">fatia das mensagens: primeiras duas semanas e últimas duas semanas</p>';
+  }, { revela: true });
 
-  // 5 autos do dia recorde
-  tela("perg", 9000, function () {
-    var pp = rec.por_pessoa[0];
-    return cantos() + sessao(4, "Autos do dia " + rec.dia.slice(0, 5)) +
-      '<h2 class="titulo">Trechos da ata</h2>' +
-      cit("recorde_sovietes") + cit("recorde_risada") + cit("recorde_teste") +
-      '<p class="txt">Quem mais falou nesse dia: <b>' + esc(pp[0]) + '</b>, com ' + fmt(pp[1]) + ' mensagens.</p>';
+  // 4 mapa de quem gruda em quem
+  tela("noite", 10000, function () {
+    var nomes = trono.map(function (p) { return p.nome; });
+    var ordem = ["gAbriel", "ViadoGuss", "sexowrld", "oi sou nico dema", "nicaogalo", "gustv", "bielzepam"].filter(function (n) { return nomes.indexOf(n) >= 0; });
+    nomes.forEach(function (n) { if (ordem.indexOf(n) < 0) ordem.push(n); });
+    var cx = 160, cy = 142, R = 94, pos = {};
+    ordem.forEach(function (n, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / ordem.length; pos[n] = [cx + R * Math.cos(a), cy + R * Math.sin(a), a]; });
+    var lim = 1.15;
+    var ar = D.conexoes.filter(function (c) { return c.ind >= lim; }).sort(function (a, b) { return a.ind - b.ind; }).map(function (c) {
+      var p = pos[c.a], q = pos[c.b], w = 1.2 + (c.ind - lim) / (1.65 - lim) * 6;
+      var cor = c.tend >= 0.1 ? "var(--menta)" : c.tend <= -0.1 ? "var(--rosa)" : "var(--prata2)";
+      var dash = c.tend <= -0.1 ? ' stroke-dasharray="6 5"' : "";
+      return '<line class="aresta" x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="' + cor + '" stroke-width="' + w.toFixed(1) + '"' + dash + '><title>' + esc(c.a + " e " + c.b + ": afinidade " + v2(c.ind)) + '</title></line>';
+    }).join("");
+    var top = D.conexoes[0];
+    var mid = [(pos[top.a][0] + pos[top.b][0]) / 2, (pos[top.a][1] + pos[top.b][1]) / 2];
+    var nos = ordem.map(function (n) {
+      var p = pos[n], ca = Math.cos(p[2]), sa = Math.sin(p[2]);
+      var tx, ty, anc;
+      if (sa > 0.3) { tx = p[0]; ty = p[1] + 21; anc = "middle"; }
+      else if (sa < -0.3) { tx = p[0]; ty = p[1] - 12; anc = "middle"; }
+      else { tx = p[0] + ca * 12; ty = p[1] + 4; anc = ca > 0 ? "start" : "end"; }
+      return '<g class="no"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="6"/><text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anc + '">' + esc(n) + '</text></g>';
+    }).join("");
+    return cantos() + selo("Sinal II") +
+      '<h2 class="titulo">Quem <em>gruda</em> em quem</h2>' +
+      '<div class="mapa"><svg viewBox="0 0 320 290" role="img" aria-label="Mapa das duplas com mais afinidade">' + ar +
+      '<text class="rotulo-aresta" x="' + mid[0].toFixed(1) + '" y="' + (mid[1] - 6).toFixed(1) + '" text-anchor="middle">' + v2(top.ind) + '</text>' + nos + '</svg></div>' +
+      '<div class="legenda"><span><i class="lg-sobe"></i>afinidade subindo</span><span><i class="lg-cai"></i>caindo</span><span><i class="lg-estavel"></i>estável</span></div>' +
+      '<p class="mini">Só aparecem as duplas com afinidade acima de ' + v2(lim) + '. Quanto mais grossa a linha, mais um responde o outro.</p>';
   });
 
-  // 6 ranking mensagens
-  tela("veludo", 8000, function () {
-    return cantos() + sessao(5, "Cadeiras") +
-      '<h2 class="titulo">Quem mais tomou a palavra</h2>' +
-      '<p class="sub">mensagens enviadas no período</p>' + cadeiras(porMsgs, "msgs") +
-      '<p class="mini">' + 'Só a cadeira de ' + esc(porMsgs[0].nome) + ' respondeu por ' + pct(porMsgs[0].msgs / D.total) + ' de tudo.</p>';
+  function itemPar(p, corte) {
+    return '<div class="par-item"><span class="ind">' + v2(p.h2) + '</span><div class="dupla-nomes">' + esc(p.a) + (corte ? '<span class="corte">✂</span>' : '<span class="orn">୨୧</span>') + esc(p.b) + '</div>' +
+      '<div class="fr">' + esc(p.frase) + '</div><div class="pv">' + esc(p.prev) + '</div></div>';
+  }
+  function atraso(html) { var i = 0; return html.replace(/class="par-item"/g, function (m) { return m + ' style="transition-delay:' + (i++ * 160) + 'ms"'; }); }
+
+  // 5 vão se aproximar
+  tela("carta", 13000, function () {
+    return laco("laco-topo") + cantos() + selo("Profecia II") +
+      '<h2 class="titulo">Vão se <em>aproximar</em></h2>' +
+      atraso('<div class="pares">' + D.aproximar.map(function (p) { return itemPar(p, false); }).join("") + '</div>') +
+      '<p class="mini">o número no canto é a afinidade de agora</p>';
+  }, { revela: true });
+
+  // 6 vão se afastar
+  tela("noite", 12000, function () {
+    return cantos() + selo("Profecia III") +
+      '<h2 class="titulo">Vão se <em>afastar</em></h2>' +
+      atraso('<div class="pares">' + D.afastar.map(function (p) { return itemPar(p, true); }).join("") + '</div>') +
+      '<p class="mini">o número no canto é a afinidade de agora</p>';
   });
 
-  // 7 ranking palavras
-  tela("perg", 8000, function () {
-    var tp = porPal[0];
-    return cantos() + sessao(6, "Escrivaninha") +
-      '<h2 class="titulo">Quem mais escreveu</h2>' +
-      '<p class="sub">em palavras, contando só mensagens de texto</p>' + cadeiras(porPal, "palavras") +
-      '<p class="mini">' + esc(tp.nome) + ' lidera em palavras mesmo sendo ' + (porMsgs.indexOf(tp) + 1) + 'º em mensagens.</p>';
-  });
-
-  // 8 áudios e figurinhas
-  tela("veludo", 8500, function () {
-    return cantos() + sessao(7, "Provas anexadas") +
-      '<h2 class="titulo">Áudios e figurinhas</h2>' +
-      '<div class="dupla"><div><h3>🎙 ÁUDIOS</h3>' + cadeiras(porAud, "audios") + '</div><div><h3>🃏 FIGURINHAS</h3>' + cadeiras(porFig, "figurinhas") + '</div></div>' +
-      '<p class="mini">' + esc(porAud[0].nome) + ' mandou ' + pct(porAud[0].audios / D.tipos.audio) + ' de todos os áudios. ' + esc(porFig[porFig.length - 1].nome) + ' mandou só ' + porFig[porFig.length - 1].figurinhas + ' figurinhas.</p>';
-  });
-
-  // 9 horário
-  tela("perg", 9000, function () {
-    var tit = D.horas.map(function (v, h) { return h + "h: " + fmt(v) + " mensagens"; });
-    var titS = semMed.map(function (v, i) { return SEM_LONGO[i] + ": média de " + fmt(v) + " por dia"; });
-    return cantos() + sessao(8, "Expediente") +
-      '<h2 class="titulo">O conselho bate ponto às ' + horaPico + 'h</h2>' +
-      colunas(D.horas, ["0h", "6h", "12h", "18h", "23h"], horaPico, tit) +
-      '<div class="rotulo-pico">' + fmt(D.horas[horaPico]) + ' mensagens na hora das ' + horaPico + 'h. Entre 3h e 6h, só ' + madrugadona + '.</div>' +
-      '<div class="linha-orn">♡</div>' +
-      colunas(semMed, SEM, diaPico, titS) +
-      '<div class="rotulo-pico">Dia mais agitado: <b>' + SEM_LONGO[diaPico] + '</b> (' + fmt(semMed[diaPico]) + ' por dia, em média). ' + SEM_LONGO[diaMenor][0].toUpperCase() + SEM_LONGO[diaMenor].slice(1) + ' é quase recesso: ' + fmt(semMed[diaMenor]) + '.</div>';
-  });
-
-  // 10 coruja e madrugador
-  tela("veludo", 8000, function () {
-    return cantos() + sessao(9, "Turnos") +
-      '<h2 class="titulo">Quem vigia o plenário</h2>' +
+  // 7 duplas: a inseparável e a química
+  tela("carta", 11000, function () {
+    var d = D.dupla, q = D.quimica;
+    return laco("laco-topo") + cantos() + selo("Profecia IV") +
+      '<h2 class="titulo">As duplas que <em>ficam</em></h2>' +
       '<div class="medalhoes">' +
-      '<div class="medalhao"><div class="disco"><span>🦉</span></div><div><h3>CORUJA DA MADRUGADA</h3><div class="quem">' + esc(coruja.nome) + '</div><p>' + fmt(coruja.madrugada) + ' mensagens entre 0h e 5h, ' + pct(coruja.madrugada_pct) + ' de tudo que mandou.</p></div></div>' +
-      '<div class="medalhao"><div class="disco"><span>🌅</span></div><div><h3>PRIMEIRA LUZ</h3><div class="quem">' + esc(cedo.nome) + '</div><p>' + fmt(cedo.cedo) + ' mensagens entre 5h e 9h, quando o resto ainda dorme.</p></div></div>' +
-      '</div><p class="mini">Hora preferida de cada um: ' + P.map(function (p) { return esc(p.nome) + " " + p.hora_pico + "h"; }).join(" · ") + '</p>';
+      '<div class="medalhao"><div class="disco"><span>∞</span></div><div><h3>A inseparável</h3><div class="quem">' + esc(d.a) + ' ୨୧ ' + esc(d.b) + '</div>' +
+      '<p><span class="num">' + fmt(d.resp) + '</span> respostas, mais que qualquer outra dupla. Marcaram um ao outro ' + d.a_marca_b + ' e ' + d.b_marca_a + ' vezes.</p>' +
+      '<p class="pv">2027: seguem dividindo o grupo como quem divide apartamento. Um fala, o outro responde.</p></div></div>' +
+      '<div class="medalhao"><div class="disco"><span>✧</span></div><div><h3>A melhor química</h3><div class="quem">' + esc(q.a) + ' ୨୧ ' + esc(q.b) + '</div>' +
+      '<p>Afinidade de <span class="num">' + v2(q.ind) + '</span>, a maior do grupo. Um responde o outro em ' + q.seg + ' segundos.</p>' +
+      '<p class="pv">2027: gustv pode sumir, mas quando aparecer vai ser para falar com nicaogalo.</p></div></div>' +
+      '</div>';
   });
 
-  // 11 dicionário
-  tela("perg", 8500, function () {
-    var w = D.top_palavras, max = w[0][1], min = w[w.length - 1][1];
-    return cantos() + sessao(10, "Dicionário") +
-      '<h2 class="titulo">As palavras do conselho</h2>' +
-      '<div class="tabua">' + w.map(function (x, i) {
-        var s = 0.85 + 1.5 * (x[1] - min) / (max - min);
-        return '<span style="font-size:' + s.toFixed(2) + 'em;transition-delay:' + (i * 60) + 'ms">' + esc(x[0]) + "<small>" + fmt(x[1]) + "</small></span>";
+  // 8 os desconhecidos
+  tela("noite", 10000, function () {
+    var e = D.estranhos;
+    return cantos() + selo("Profecia V") +
+      '<h2 class="titulo">Os <em>desconhecidos</em> de 2027</h2>' +
+      '<p class="sub">dividem um grupo, mas não uma conversa</p>' +
+      atraso('<div class="pares">' +
+        '<div class="par-item"><span class="ind">' + v2(e[0].ind) + '</span><div class="dupla-nomes">' + esc(e[0].a) + '<span class="corte">·</span>' + esc(e[0].b) + '</div>' +
+        '<div class="fr">A menor afinidade do grupo. Em 65 dias, ' + e[0].ma + ' e ' + e[0].mb + ' menções um ao outro.</div><div class="pv">Em 2027 vão se apresentar formalmente. “Prazer, ' + esc(e[0].b) + '.”</div></div>' +
+        '<div class="par-item"><span class="ind">' + v2(e[1].ind) + '</span><div class="dupla-nomes">' + esc(e[1].a) + '<span class="corte">·</span>' + esc(e[1].b) + '</div>' +
+        '<div class="fr">Respondem um ao outro ' + Math.round((1 - e[1].ind) * 100) + '% menos do que o esperado. ' + e[1].ma + ' e ' + e[1].mb + ' menções.</div><div class="pv">Em 2027 alguém vai precisar apresentar os dois.</div></div>' +
+        '</div>');
+  });
+
+  // 9 amor não correspondido
+  tela("carta", 10000, function () {
+    var a = D.assimetria, max = Math.max.apply(null, a.map(function (x) { return x.foi; }));
+    return laco("laco-topo") + cantos() + selo("Profecia VI") +
+      '<h2 class="titulo">Amor <em>não correspondido</em></h2>' +
+      '<div class="assim">' + a.map(function (x) {
+        return '<div><div class="fr">' + nome(x.de) + ' marcou ' + nome(x.para) + '</div>' +
+          '<div class="b"><span>foi</span><i data-w="' + (x.foi / max * 100).toFixed(1) + '"></i><span>' + x.foi + '</span></div>' +
+          '<div class="b volta"><span>voltou</span><i data-w="' + (x.voltou / max * 100).toFixed(1) + '"></i><span>' + x.voltou + '</span></div></div>';
       }).join("") + '</div>' +
-      '<p class="mini">Sem artigos, pronomes e afins. Palavrões ficaram fora da tábua (senão “porra” seria a 2ª).</p>';
+      '<p class="txt"><b>2027:</b> ' + nome(a[0].de) + ' continua marcando. Ninguém continua respondendo.</p>';
   });
 
-  // 12 risadas
-  tela("veludo", 8000, function () {
-    var fita = new Array(60).join("KKKKKKKK ");
-    return cantos() + sessao(11, "Jurisprudência do riso") +
-      '<h2 class="titulo">Aqui só se ri de um jeito</h2>' +
-      '<div class="kk-fita"><div>' + fita + fita + '</div></div>' +
-      '<div class="par"><div><b>' + contador(kkTotal) + '</b><span>risadas “kkkk”</span></div><div><b>' + contador(D.letras_k) + '</b><span>letras K digitadas</span></div></div>' +
-      '<p class="txt">“hahaha” apareceu <b>' + hahaha + '</b> vez. ksks, rsrs e afins: <b>zero</b>.</p>' +
-      '<div class="kk-fita b"><div>' + fita + fita + '</div></div>';
+  // 10 quem fala sozinho
+  tela("noite", 9000, function () {
+    var v = D.vacuo, max = v[0].pct;
+    return cantos() + selo("Sinal III") +
+      '<h2 class="titulo">Quem fala <em>sozinho</em></h2>' +
+      '<p class="sub">falas que ninguém respondeu em 3 minutos</p>' +
+      '<ol class="ranking">' + v.map(function (p, i) {
+        return '<li style="transition-delay:' + (i * 90) + 'ms"><span class="pos">' + (i + 1) + '</span><span class="nm">' + esc(p.nome) + '</span><span class="vl">' + pc(p.pct) + '</span><span class="br"><i data-w="' + (p.pct / max * 100).toFixed(1) + '"></i></span></li>';
+      }).join("") + '</ol>' +
+      '<p class="txt"><b>Profecia:</b> ' + nome(v[0].nome) + ' sobe ao trono e leva o vácuo junto. ' + nome(v[v.length - 1].nome) + ' fala pouco, mas quando fala, alguém responde.</p>';
   });
 
-  // 13 maior kkkk
-  tela("perg", 9000, function () {
-    var k = new Array(kk.n + 1).join("K");
-    return cantos() + sessao(12, "Recorde") +
-      '<h2 class="titulo">O maior KKKK da história</h2>' +
-      '<div class="numerao">' + contador(kk.n) + '</div>' +
-      '<div class="unidade">letras K seguidas</div>' +
-      '<div class="kk-fita"><div>' + k + " " + k + '</div></div>' +
-      '<p class="sub">por <b>' + esc(kk.a) + '</b>, em ' + kk.quando.replace(" ", " às ") + ', cinco segundos depois disto:</p>' +
-      cit("kkk_gatilho");
-  }, { martelo: true });
-
-  // 14 emojis e assinaturas
-  tela("veludo", 8000, function () {
-    var pontos = porCampo("ponto");
-    var kl = porCampo("kl")[0];
-    return cantos() + sessao(13, "Assinaturas") +
-      '<h2 class="titulo">Selos e manias</h2>' +
-      '<div class="emojis">' + D.top_emojis.slice(0, 6).map(function (e) { return "<div><span>" + e[0] + "</span>" + fmt(e[1]) + "</div>"; }).join("") + '</div>' +
-      '<p class="mini" style="margin-top:.2em">emojis mais usados no texto</p>' +
-      '<div class="par"><div><b>' + fmt(kl.kl) + '</b><span>vezes que <b>' + esc(kl.nome) + '</b> riu com um L no meio: “kkkk<b>l</b>kkk”</span></div>' +
-      '<div><b>' + fmt(pontos[0].ponto) + '</b><span>mensagens de <b>' + esc(pontos[0].nome) + '</b> que eram só um “.”</span></div></div>';
+  // 11..17 cartas de cada um
+  D.cartas.forEach(function (c, i) {
+    tela("carta", 16000, function () {
+      return laco("laco-topo") + cantos() +
+        '<div class="taro"><div class="face">' +
+        '<div class="numeral">' + esc(c.numeral) + ' · ARCANO DE 2027</div>' +
+        '<div class="arco"><span>' + c.simbolo + '\uFE0E</span></div>' +
+        '<div class="nome-carta">' + esc(c.carta) + '</div>' +
+        '<div class="pessoa">' + esc(c.nome) + '</div>' +
+        '<p class="profecia">' + esc(c.profecia) + '</p>' +
+        '<div class="porques"><h4>OS PORQUÊS</h4><ul>' + c.porques.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + '</ul></div>' +
+        '<div class="rumo"><div class="ap"><h5>APROXIMA ୨୧</h5>' + nome(c.aproxima) + '<small>' + esc(c.aproxima_porque) + '</small></div>' +
+        '<div class="af"><h5>AFASTA ✂</h5>' + nome(c.afasta) + '<small>' + esc(c.afasta_porque) + '</small></div></div>' +
+        '</div></div>';
+    }, { revela: true });
   });
 
-  // 15..21 decretos
-  D.decretos.forEach(function (d, i) {
-    tela("perg", 7500, function () {
-      var p0 = d.premios[0], resto = d.premios.slice(1), pp = P.filter(function (x) { return x.nome === d.nome; })[0];
-      return cantos() +
-        '<div class="decreto">' +
-        '<div class="numero-decreto">DECRETO Nº ' + ROMANO[i] + '</div>' +
-        '<div class="lacre"><span>' + p0.simbolo + '</span></div>' +
-        '<div class="formula">Pelo poder investido neste conselho, a cadeira de</div>' +
-        '<div class="nome-p">' + esc(d.nome) + '</div>' +
-        '<div class="formula">recebe o título de</div>' +
-        '<div class="titulo-p">' + esc(p0.titulo) + '</div>' +
-        '<div class="stat-p">' + esc(p0.linha) + '</div>' +
-        '<p class="det-p">' + esc(p0.detalhe) + '</p>' +
-        (resto.length ? '<div class="mencoes"><h4>MENÇÕES HONROSAS</h4>' + resto.map(function (r) { return "<div><b>" + r.simbolo + " " + esc(r.titulo) + "</b><span>" + esc(r.linha) + "</span></div>"; }).join("") + "</div>" : "") +
-        '<div class="ficha">Na ficha: ' + fmt(pp.msgs) + ' mensagens · ' + fmt(pp.palavras) + ' palavras · hora favorita ' + pp.hora_pico + 'h</div>' +
-        '<div class="enfeite" style="margin-top:.5em">⋅˚₊‧ ୨୧ ‧₊˚ ⋅</div>' +
-        '</div>';
-    }, { martelo: true });
+  // 18 relâmpago
+  tela("noite", 10000, function () {
+    return cantos() + selo("Sinal IV") +
+      '<h2 class="titulo">2027 <em>em números</em></h2>' +
+      '<p class="sub">se o ritmo destes 65 dias continuar</p>' +
+      '<div class="relampago">' + D.relampago.map(function (r) {
+        return '<div>' + (r.n !== null ? '<span class="num">' + contador(r.n) + '</span>' : '<span class="num">' + esc(r.u) + '</span>') +
+          (r.n !== null ? '<span class="u">' + esc(r.u) + '</span>' : '') + '<p>' + esc(r.t) + '</p></div>';
+      }).join("") + '</div>';
   });
 
-  // final
-  tela("veludo", 0, function () {
-    return cantos() + sessao(T.length - 1, "Encerramento") +
-      '<h2 class="titulo">A sessão está encerrada</h2>' +
-      '<div class="card-preview" id="cardPreview" role="img" aria-label="Prévia da ata de encerramento"></div>' +
-      '<div class="botoes-final"><button class="botao" id="btSalvar" type="button">Salvar a ata (PNG)</button><button class="botao fantasma" id="btRever" type="button">Rever</button></div>' +
-      '<div class="enfeite" style="margin-top:.8em">' + esc(D.enfeite_esq) + ' ' + esc(D.enfeite_dir) + '</div>';
+  // 19 final
+  tela("noite", 0, function () {
+    return cantos() + selo("Fim da consulta") +
+      '<h2 class="titulo">O oráculo <em>falou</em></h2>' +
+      '<div class="card-preview" id="cardPreview" role="img" aria-label="Prévia das profecias em imagem"></div>' +
+      '<div class="botoes-final"><button class="botao" id="btSalvar" type="button">Salvar profecias (PNG)</button><button class="botao fantasma" id="btRever" type="button">Rever</button></div>' +
+      '<a class="link-wrapped" href="wrapped/">ver o Wrapped 2026 ୨୧</a>';
   });
 
   // ---------- montar DOM ----------
@@ -264,7 +244,7 @@
   var barras = document.getElementById("barras");
   T.forEach(function (t, i) {
     var s = document.createElement("section");
-    s.className = "slide " + (t.tema === "perg" ? "perg" : "veludo-s");
+    s.className = "slide " + t.tipo;
     s.setAttribute("aria-label", "Tela " + (i + 1) + " de " + T.length);
     s.innerHTML = t.html();
     cont.appendChild(s);
@@ -275,36 +255,48 @@
     t.barra = b;
   });
 
+  // raios da roda do zodíaco
+  (function () {
+    var g = document.getElementById("rodaRaios"), h = "";
+    for (var i = 0; i < 12; i++) {
+      var a = i * Math.PI / 6;
+      h += '<line x1="' + (100 + 62 * Math.cos(a)).toFixed(1) + '" y1="' + (100 + 62 * Math.sin(a)).toFixed(1) + '" x2="' + (100 + 96 * Math.cos(a)).toFixed(1) + '" y2="' + (100 + 96 * Math.sin(a)).toFixed(1) + '" stroke="currentColor" stroke-width=".35"/>';
+      var b = a + Math.PI / 12;
+      h += '<text x="' + (100 + 88 * Math.cos(b)).toFixed(1) + '" y="' + (100 + 88 * Math.sin(b) + 2).toFixed(1) + '" font-size="6" text-anchor="middle" fill="currentColor" font-family="Space Mono, monospace">' + ROMANO[i] + '</text>';
+    }
+    g.innerHTML = h;
+  })();
+
   // brilhos que sobem
   (function () {
     if (FOTO || calmo) return;
-    var g = ["˚", "₊", "⊹", "♡", "✧", "‧", "⋆", "♡"];
+    var gl = ["✦", "✧", "˚", "₊", "⋆", "♡", "⊹", "✦"];
     var cx = document.getElementById("brilhos");
-    for (var i = 0; i < 22; i++) {
+    for (var i = 0; i < 20; i++) {
       var e = document.createElement("span");
-      e.className = "brilho " + (["", "o", "l"][i % 3]);
-      e.textContent = g[i % g.length];
+      e.className = "brilho " + (["", "m", "r", "l"][i % 4]);
+      e.textContent = gl[i % gl.length];
       e.style.left = (Math.random() * 100).toFixed(1) + "%";
-      e.style.fontSize = (0.6 + Math.random() * 1.1).toFixed(2) + "em";
-      e.style.animationDuration = (9 + Math.random() * 12).toFixed(1) + "s";
+      e.style.fontSize = (0.5 + Math.random() * 1).toFixed(2) + "em";
+      e.style.animationDuration = (10 + Math.random() * 12).toFixed(1) + "s";
       e.style.animationDelay = (-Math.random() * 20).toFixed(1) + "s";
       cx.appendChild(e);
     }
   })();
 
   // ---------- navegação ----------
-  var atual = -1, pausado = Q.get("pausa") === "1", t0 = 0, decorrido = 0, raf = 0;
+  var atual = -1, pausado = Q.get("pausa") === "1", t0 = 0, decorrido = 0, relogio = 0;
   var btPausa = document.getElementById("btPausa");
   var marcaSessao = document.getElementById("marcaSessao");
 
-  function animarContadores(el) {
+  function animar(el) {
     el.querySelectorAll(".cont").forEach(function (c) {
-      var n = +c.dataset.n, f = c.dataset.f;
-      if (FOTO || calmo) { c.textContent = f === "1" ? fmt1(n) : fmt(n); return; }
+      var n = +c.dataset.n;
+      if (FOTO || calmo) { c.textContent = fmt(n); return; }
       var ini = performance.now(), dur = 1400;
       (function passo(t) {
         var k = Math.min(1, (t - ini) / dur), e = 1 - Math.pow(1 - k, 3);
-        c.textContent = f === "1" ? fmt1(n * e) : fmt(n * e);
+        c.textContent = fmt(n * e);
         if (k < 1) requestAnimationFrame(passo);
       })(ini);
     });
@@ -314,29 +306,26 @@
       requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.width = b.dataset.w + "%"; }); });
     });
   }
-  var ultimaMartelada = 0;
-  function martelar() {
+  var ultima = 0;
+  function revelar() {
     if (FOTO || calmo) return;
     var agora = performance.now();
-    if (agora - ultimaMartelada < 600) return;
-    ultimaMartelada = agora;
-    var m = document.getElementById("martelada");
-    m.classList.remove("bate"); void m.offsetWidth; m.classList.add("bate");
-    setTimeout(function () {
-      palco.classList.add("tremer");
-      setTimeout(function () { palco.classList.remove("tremer"); }, 260);
-      for (var i = 0; i < 10; i++) {
-        var h = document.createElement("span");
-        h.className = "coracao"; h.textContent = ["♡", "✧", "⊹", "˚"][i % 4];
-        var ang = Math.random() * Math.PI * 2, r = 3 + Math.random() * 4;
-        h.style.left = "50%"; h.style.top = "50%";
-        h.style.setProperty("--dx", (Math.cos(ang) * r).toFixed(2) + "em");
-        h.style.setProperty("--dy", (Math.sin(ang) * r).toFixed(2) + "em");
-        h.style.setProperty("--r", (Math.random() * 180 - 90).toFixed(0) + "deg");
-        palco.appendChild(h);
-        setTimeout(function (x) { x.remove(); }.bind(null, h), 1100);
-      }
-    }, 330);
+    if (agora - ultima < 600) return;
+    ultima = agora;
+    var r = document.getElementById("revelacao");
+    r.classList.remove("on"); void r.offsetWidth; r.classList.add("on");
+    var cores = ["var(--rosa)", "var(--menta)", "var(--lilas)", "#fff"];
+    for (var i = 0; i < 12; i++) {
+      var h = document.createElement("span");
+      h.className = "faisca"; h.textContent = ["✦", "✧", "♡", "˚"][i % 4];
+      h.style.color = cores[i % 4];
+      var ang = Math.random() * Math.PI * 2, rr = 3 + Math.random() * 5;
+      h.style.setProperty("--dx", (Math.cos(ang) * rr).toFixed(2) + "em");
+      h.style.setProperty("--dy", (Math.sin(ang) * rr).toFixed(2) + "em");
+      h.style.setProperty("--r", (Math.random() * 180 - 90).toFixed(0) + "deg");
+      palco.appendChild(h);
+      setTimeout(function (x) { x.remove(); }.bind(null, h), 1200);
+    }
   }
 
   function ir(i) {
@@ -347,17 +336,17 @@
     atual = i;
     var t = T[i];
     t.el.classList.add("ativo");
-    palco.classList.toggle("claro", t.tema === "perg");
+    palco.classList.toggle("claro", t.tipo === "carta");
     T.forEach(function (x, j) {
       x.barra.classList.toggle("feita", j < i);
       x.barra.firstChild.style.width = j < i ? "100%" : "0";
     });
     marcaSessao.textContent = (i + 1) + "/" + T.length;
-    animarContadores(t.el);
-    if (t.martelo) martelar();
+    animar(t.el);
+    if (t.revela) setTimeout(revelar, 250);
     if (i === T.length - 1) prepararFinal();
     decorrido = 0; t0 = performance.now();
-    if (!raf) raf = setInterval(tique, 50);
+    if (!relogio) relogio = setInterval(tique, 50);
   }
   function tique() {
     var agora = performance.now();
@@ -408,7 +397,7 @@
   // ---------- final + PNG ----------
   var cardURL = null, cardBlob = null, preparando = null;
   function prepararFinal() {
-    if (!preparando) preparando = window.ConselhoCard.gerar(D).then(function (r) {
+    if (!preparando) preparando = window.OraculoCard.gerar(D).then(function (r) {
       cardBlob = r.blob; cardURL = r.url;
       var pv = document.getElementById("cardPreview");
       if (pv) pv.style.backgroundImage = "url(" + cardURL + ")";
@@ -422,27 +411,6 @@
     return preparando;
   }
   var modal = document.getElementById("modal");
-  // Artefato do Claude: o download passa pela capacidade "downloads" (null = indisponivel).
-  var baixador = null;
-  try {
-    if (window.claude && typeof window.claude.use === "function") {
-      window.claude.use("downloads").then(function (ns) { baixador = ns; }, function () {});
-    }
-  } catch (x) { /* fora do artefato */ }
-  document.getElementById("modalBaixar").addEventListener("click", function (e) {
-    e.stopPropagation();
-    if (!baixador || !cardBlob) return; // arquivo local: o link download funciona sozinho
-    e.preventDefault();
-    var dica = document.getElementById("modalDica");
-    baixador.save({ filename: "conselho-wrapped.png", data: cardBlob }).then(function () {
-      dica.textContent = "Imagem salva.";
-    }, function (err) {
-      var c = err && err.code;
-      if (c === "declined") return;
-      dica.textContent = c === "rate_limited" ? "Já tem uma confirmação aberta; tente de novo em instantes."
-        : "Não deu para baixar aqui. Toque e segure a imagem para salvar.";
-    });
-  });
   function fecharModal() { modal.hidden = true; }
   document.getElementById("modalFechar").addEventListener("click", function (e) { e.stopPropagation(); fecharModal(); });
   document.addEventListener("click", function (e) {
@@ -450,23 +418,20 @@
     if (e.target && e.target.id === "btSalvar") {
       e.stopPropagation();
       prepararFinal().then(function () {
-        // Dentro de um frame (ex.: artefato do Claude) download e compartilhar sao bloqueados:
-        // mostra a imagem para salvar com toque longo.
         var emFrame = true;
         try { emFrame = window.self !== window.top; } catch (x) { emFrame = true; }
         function mostrar() {
           document.getElementById("modalImg").src = cardURL;
           var bx = document.getElementById("modalBaixar");
-          bx.href = cardURL;
-          bx.hidden = emFrame && !baixador;
+          bx.href = cardURL; bx.hidden = emFrame;
           document.getElementById("modalDica").textContent = emFrame
-            ? "Toque e segure a imagem para salvar" + (baixador ? ", ou use o botão abaixo." : " (no computador, botão direito e \"Salvar imagem\").")
-            : "A ata está pronta.";
+            ? "Toque e segure a imagem para salvar (no computador, botão direito e \"Salvar imagem\")."
+            : "As profecias estão prontas.";
           modal.hidden = false;
         }
-        var arq = new File([cardBlob], "conselho-wrapped.png", { type: "image/png" });
+        var arq = new File([cardBlob], "conselho-previsao-2027.png", { type: "image/png" });
         if (!emFrame && navigator.canShare && navigator.canShare({ files: [arq] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-          navigator.share({ files: [arq], title: "conselho · wrapped" }).catch(function (err) { if (!err || err.name !== "AbortError") mostrar(); });
+          navigator.share({ files: [arq], title: "conselho · previsão 2027" }).catch(function (err) { if (!err || err.name !== "AbortError") mostrar(); });
           return;
         }
         mostrar();
@@ -478,6 +443,6 @@
   pausar(pausado);
   ir(inicio);
   if (Q.get("png") === "1") prepararFinal();
-  if (Q.get("estado") === "1") setInterval(function () { document.title = "ESTADO " + atual; }, 200); // teste automatico
-  window.__conselho = { telas: T.length, ir: ir, atual: function () { return atual; } };
+  if (Q.get("estado") === "1") setInterval(function () { document.title = "ESTADO " + atual; }, 200); // teste automático
+  window.__oraculo = { telas: T.length, ir: ir, atual: function () { return atual; } };
 })();
