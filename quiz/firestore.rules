@@ -1,0 +1,31 @@
+rules_version = '2';
+// Regras do ranking do quiz do conselho. Cole no console do Firebase: Firestore > Regras > Publicar.
+// Qualquer um pode ler e criar uma pontuação dentro dos limites do jogo; ninguém edita nem apaga.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /pontuacoes/{id} {
+      allow read: if true;
+      allow create: if pontuacaoValida(request.resource.data);
+      allow update, delete: if false;
+    }
+    match /{tudo=**} {
+      allow read, write: if false;
+    }
+
+    function pontuacaoValida(d) {
+      return d.keys().hasOnly(['nome', 'membro', 'pontos', 'acertos', 'total', 'conhece', 'criado', 'v'])
+        && d.keys().hasAll(['nome', 'membro', 'pontos', 'acertos', 'total', 'conhece', 'criado', 'v'])
+        && d.v == 1
+        && d.nome is string && d.nome.size() >= 1 && d.nome.size() <= 20
+        && d.membro is bool
+        && (!d.membro || d.nome in ['gAbriel', 'bielzepam', 'ViadoGuss', 'sexowrld', 'nicaogalo', 'oi sou nico dema', 'gustv'])
+        && d.total == 10
+        && d.acertos is int && d.acertos >= 0 && d.acertos <= 10
+        // cada acerto vale de 500 a 1000 pontos
+        && d.pontos is int && d.pontos >= d.acertos * 500 && d.pontos <= d.acertos * 1000
+        && d.conhece is map && d.conhece.size() <= 5
+        && d.conhece.keys().hasOnly(['gAbriel', 'bielzepam', 'ViadoGuss', 'sexowrld', 'nicaogalo', 'oi sou nico dema', 'gustv'])
+        && d.criado == request.time;
+    }
+  }
+}
