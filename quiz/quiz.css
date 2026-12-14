@@ -66,7 +66,7 @@ button, input { font: inherit; }
 .folha .mini { color: var(--tinta2); opacity: 1; }
 .rotulo { font-family: var(--serif-t); font-weight: 700; font-size: .8em; letter-spacing: .14em; text-transform: uppercase; color: var(--tinta2); margin: .1em 0 .7em; }
 
-/* escolha do depoente */
+/* escolha de quem joga */
 .membros { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; position: relative; z-index: 1; }
 .membro {
   display: flex; align-items: center; gap: .45em; padding: .55em .6em; border-radius: .35em; cursor: pointer; text-align: left;

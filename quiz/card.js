@@ -94,7 +94,7 @@
     centro(ctx, "QUIZ DO", 285, "900 104px " + TIT, ouro(ctx, 200, 290), 8);
     centro(ctx, "CONSELHO", 400, "900 116px " + TIT, ouro(ctx, 310, 405), 8);
     ctx.restore();
-    centro(ctx, "SENTENÇA DO DEPOENTE", 470, "700 30px " + TIT, "#e9c77e", 6);
+    centro(ctx, "SENTENÇA DO CONSELHEIRO", 470, "700 30px " + TIT, "#e9c77e", 6);
 
     // pergaminho
     var px = 110, py = 560, pw = W - 220, ph = 1170;
