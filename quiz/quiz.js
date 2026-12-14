@@ -6,8 +6,19 @@
   var POR_PARTIDA = { quem: 5, completa: 2, duelo: 2, quando: 1 };
   var TEMPO = { quem: 12, completa: 12, duelo: 8, quando: 10 };
   var TOTAL = 10, MAX_PONTOS = 1000;
-  var LS_PARTIDAS = "conselhoQuiz.partidas", LS_VISTAS = "conselhoQuiz.vistas", LS_NOME = "conselhoQuiz.nome";
-  var FB_VERSAO = "10.12.2";
+  var LS_VISTAS = "conselhoQuiz.vistas", LS_NOME = "conselhoQuiz.nome";
+  var Q = new URLSearchParams(location.search);
+
+  // títulos por faixa de pontos (máximo 10.000)
+  var TITULOS = [
+    [8500, "Presidente Vitalício do Conselho", "leu tudo, inclusive os áudios"],
+    [7000, "Desembargador do Grupo", "conhece cada vírgula (e cada \".\")"],
+    [5500, "Conselheiro Titular", "tem cadeira cativa na sessão"],
+    [4000, "Membro Ouvinte", "lê o grupo, mas no silencioso"],
+    [2500, "Estagiário do Conselho", "ainda no período de experiência"],
+    [1000, "Leu Só o Resumo", "mandou um \".\" e saiu"],
+    [0, "Retirado Por Golpe", "nunca foi feita uma votação."]
+  ];
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -16,8 +27,8 @@
   function lerLS(k, padrao) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? padrao : v; } catch (e) { return padrao; } }
   function gravarLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* modo privado: segue sem guardar */ } }
   function limpaNome(s) { return String(s || "").replace(/[<>\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 20); }
+  function curto(t, n) { return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t; }
 
-  /* ---------------- telas ---------------- */
   function mostra(id) {
     var ts = document.querySelectorAll(".tela");
     for (var i = 0; i < ts.length; i++) ts[i].classList.toggle("ativa", ts[i].id === id);
@@ -38,70 +49,6 @@
     }
   })();
 
-  // promessa com prazo: se a rede travar, segue com o valor reserva
-  function comPrazo(prom, ms, reserva) {
-    return new Promise(function (ok) {
-      var feito = false, t = setTimeout(function () { if (!feito) { feito = true; ok(reserva()); } }, ms);
-      prom.then(function (v) { if (!feito) { feito = true; clearTimeout(t); ok(v); } },
-                function () { if (!feito) { feito = true; clearTimeout(t); ok(reserva()); } });
-    });
-  }
-
-  /* ---------------- ranking: Firestore se houver config, senão só neste aparelho ---------------- */
-  var Ranking = {
-    modo: "local", fs: null, db: null, pronto: null,
-    iniciar: function () {
-      var cfg = window.FIREBASE_CONFIG, self = this;
-      if (!cfg || !cfg.projectId || !cfg.apiKey) { this.pronto = Promise.resolve("local"); return this.pronto; }
-      var base = "https://www.gstatic.com/firebasejs/" + FB_VERSAO + "/";
-      this.pronto = comPrazo(Promise.all([import(base + "firebase-app.js"), import(base + "firebase-firestore.js")])
-        .then(function (m) {
-          var app = m[0].initializeApp(cfg);
-          self.fs = m[1]; self.db = m[1].getFirestore(app); self.modo = "online";
-          return "online";
-        }), 10000, function () { self.modo = "local"; return "local"; });
-      return this.pronto;
-    },
-    locais: function () { return lerLS(LS_PARTIDAS, []); },
-    salvar: function (reg) {
-      var lista = this.locais(); lista.push(Object.assign({}, reg, { criado: Date.now() }));
-      gravarLS(LS_PARTIDAS, lista.slice(-300));
-      var self = this;
-      return this.pronto.then(function () {
-        if (self.modo !== "online") return false;
-        var f = self.fs;
-        return comPrazo(f.addDoc(f.collection(self.db, "pontuacoes"), Object.assign({}, reg, { criado: f.serverTimestamp(), v: 1 }))
-          .then(function () { self.falhou = false; return true; }), 8000, function () { self.falhou = true; return false; });
-      });
-    },
-    listar: function () {
-      var self = this;
-      return this.pronto.then(function () {
-        if (self.modo !== "online") return self.locais();
-        var f = self.fs;
-        return comPrazo(f.getDocs(f.query(f.collection(self.db, "pontuacoes"), f.orderBy("pontos", "desc"), f.limit(1000)))
-          .then(function (snap) { var out = []; snap.forEach(function (d) { out.push(d.data()); }); self.falhou = false; return out; }),
-          8000, function () { self.falhou = true; return self.locais(); });
-      });
-    },
-    textoModo: function () {
-      if (this.modo === "online" && !this.falhou) return "Ranking compartilhado do conselho.";
-      if (this.modo === "online") return "Sem conexão com o ranking compartilhado agora: mostrando as partidas deste aparelho.";
-      return "Ranking só deste aparelho por enquanto (o compartilhado ainda não foi ligado). Mande o texto no zap!";
-    }
-  };
-  Ranking.iniciar();
-
-  function melhores(partidas) {
-    var por = {};
-    partidas.forEach(function (p) {
-      if (!p || typeof p.pontos !== "number" || !p.nome) return;
-      var k = p.nome.toLowerCase();
-      if (!por[k] || p.pontos > por[k].pontos) por[k] = p;
-    });
-    return Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.pontos - a.pontos || b.acertos - a.acertos; });
-  }
-
   /* ---------------- abertura ---------------- */
   var jogador = null; // { nome, membro }
   (function montarAbertura() {
@@ -121,13 +68,12 @@
       var igual = MEMBROS.filter(function (m) { return m.toLowerCase() === n.toLowerCase(); })[0];
       comecar(igual ? { nome: igual, membro: true } : { nome: n, membro: false });
     });
-    $("btVerRanking").addEventListener("click", function () { abrirRanking(); });
   })();
 
   /* ---------------- sorteio das perguntas ---------------- */
   function sortear() {
     var vistas = lerLS(LS_VISTAS, []);
-    var usadas = {}; // não repetir a mesma citação em dois tipos na mesma partida
+    var usadas = {}; // não repetir citação nem estatística na mesma partida
     var escolhidas = [];
     Object.keys(POR_PARTIDA).forEach(function (tipo) {
       var pool = B.perguntas.filter(function (p) { return p.tipo === tipo; });
@@ -138,9 +84,9 @@
         var p = fila[i];
         if (p.texto && usadas[p.texto]) continue;
         if (tipo === "quem" && (autores[p.autor] || 0) >= 2) continue; // variar os autores
-        if (tipo === "duelo" && usadas["duelo:" + p.chave]) continue; // dois duelos da mesma estatística, não
-        if (p.chave) usadas["duelo:" + p.chave] = 1;
+        if (tipo === "duelo" && usadas["duelo:" + p.chave]) continue;
         if (p.texto) usadas[p.texto] = 1;
+        if (p.chave) usadas["duelo:" + p.chave] = 1;
         if (p.autor) autores[p.autor] = (autores[p.autor] || 0) + 1;
         escolhidas.push(p); n++;
       }
@@ -157,7 +103,7 @@
 
   function comecar(j) {
     jogador = j; gravarLS(LS_NOME, j);
-    P = { perguntas: sortear(), i: 0, pontos: 0, acertos: 0, grade: [], conhece: {} };
+    P = { perguntas: sortear(), i: 0, pontos: 0, acertos: 0, grade: [], hist: [], conhece: {} };
     $("quemJoga").textContent = j.nome;
     mostra("tJogo");
     pergunta();
@@ -203,7 +149,7 @@
       b.addEventListener("click", function () { responder(b); });
       ops.appendChild(b);
     });
-    // cronômetro (por diferença de relógio, para não depender da taxa de quadros)
+    // cronômetro por diferença de relógio, para não depender da taxa de quadros
     var total = TEMPO[p.tipo] * 1000, ini = Date.now(), barra = $("barraTempo");
     barra.classList.remove("urgente"); barra.style.transform = "scaleX(1)";
     P.inicio = ini; P.total = total; P.respondida = false;
@@ -220,11 +166,12 @@
     if (P.respondida) return;
     P.respondida = true; clearInterval(timer);
     var p = P.perguntas[P.i];
-    var resta = Math.max(0, P.total - (Date.now() - P.inicio));
+    var gasto = Math.min(P.total, Date.now() - P.inicio), resta = P.total - gasto;
     var certo = !!(botao && botao._o.certa);
     var ganho = certo ? Math.round(MAX_PONTOS / 2 + (MAX_PONTOS / 2) * (resta / P.total)) : 0;
     P.pontos += ganho; if (certo) P.acertos++;
     P.grade.push(!botao ? "⬛" : !certo ? "🟥" : resta / P.total >= 0.5 ? "🟩" : "🟨");
+    P.hist.push({ p: p, certo: certo, tempo: gasto, escolha: botao ? botao._o.txt : null, ganho: ganho });
     if (p.tipo === "quem") {
       var c = P.conhece[p.autor] || (P.conhece[p.autor] = { a: 0, t: 0 });
       c.t++; if (certo) c.a++;
@@ -259,40 +206,103 @@
     if (P.i < TOTAL) pergunta(); else terminar();
   });
 
-  /* ---------------- fim ---------------- */
-  var textoZap = "";
+  /* ---------------- sentença ---------------- */
+  // a pergunta com a resposta certa, curta para caber no card
+  function comResposta(p) {
+    if (p.tipo === "quem") return "\u201C" + curto(p.texto, 56) + "\u201D \u00E9 de " + p.autor;
+    if (p.tipo === "completa") return "\u201C" + curto(p.texto, 60) + "\u201D";
+    if (p.tipo === "duelo") return p.titulo + " " + (p.a.valor > p.b.valor ? p.a.nome : p.b.nome) + ".";
+    return curto(p.pergunta, 60) + " " + p.certa + ".";
+  }
+  function seg(ms) { return (ms / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " s"; }
+
+  function montarResultado() {
+    var t = TITULOS.filter(function (x) { return P.pontos >= x[0]; })[0];
+    var certos = P.hist.filter(function (h) { return h.certo; }).sort(function (a, b) { return a.tempo - b.tempo; });
+    var errados = P.hist.filter(function (h) { return !h.certo; });
+    var R = { nome: jogador.nome, pontos: P.pontos, acertos: P.acertos, total: TOTAL, grade: P.grade.slice(),
+              titulo: t[1], legenda: t[2], destaques: [] };
+    if (certos.length) {
+      var m = certos[0];
+      R.destaques.push({ tipo: "melhor", rotulo: "Acerto mais rápido · " + seg(m.tempo), texto: comResposta(m.p) });
+    }
+    if (errados.length) {
+      var w = errados.filter(function (h) { return h.escolha && h.p.tipo === "quem"; })[0] ||
+              errados.filter(function (h) { return h.escolha; })[0] || errados[0];
+      var txt = comResposta(w.p) + (w.p.tipo === "quem" && w.escolha ? ", não de " + w.escolha : "");
+      R.destaques.push({ tipo: "pior", rotulo: w.escolha ? "Pior erro" : "Deixou o tempo acabar", texto: txt });
+    } else {
+      R.destaques.push({ tipo: "pior", rotulo: "Erros", texto: "nenhum. Gabaritou o conselho." });
+    }
+    var cs = Object.keys(P.conhece).map(function (k) { return { nome: k, a: P.conhece[k].a, t: P.conhece[k].t }; })
+      .sort(function (x, y) { return y.a - x.a || (y.a / y.t) - (x.a / x.t); });
+    if (cs.length && cs[0].a > 0) {
+      R.destaques.push({ tipo: "conhece", rotulo: "Quem mais conhece", texto: cs[0].nome + " (" + cs[0].a + " de " + cs[0].t + ")" });
+    }
+    return R;
+  }
+
+  var R = null, cardPronto = null, textoZap = "";
   function terminar() {
     clearInterval(timer);
-    var reg = { nome: jogador.nome, membro: jogador.membro, pontos: P.pontos, acertos: P.acertos, total: TOTAL, conhece: P.conhece };
-    $("fimNome").textContent = jogador.nome;
-    $("fimPontos").textContent = fmt(P.pontos);
-    $("fimAcertos").textContent = P.acertos + " de " + TOTAL + " acertos";
-    $("fimGrade").textContent = P.grade.join("");
-    $("fimPosicao").textContent = "Consultando o ranking…";
-    $("fimModo").textContent = "";
-    montarZap(null);
-    mostra("tFim");
-    Ranking.salvar(reg).then(function () { return Ranking.listar(); }).then(function (lista) {
-      var tops = melhores(lista);
-      var eu = jogador.nome.toLowerCase();
-      var acima = tops.filter(function (t) { return t.nome.toLowerCase() !== eu && t.pontos > P.pontos; }).length;
-      var meu = tops.filter(function (t) { return t.nome.toLowerCase() === eu; })[0];
-      var pos = acima + 1;
-      var txt = "#" + pos + " de " + tops.length + " no ranking";
-      if (meu && meu.pontos > P.pontos) txt += " · seu recorde é " + fmt(meu.pontos);
-      $("fimPosicao").textContent = txt;
-      $("fimModo").textContent = Ranking.textoModo();
-      montarZap(pos);
+    R = montarResultado();
+    $("fimNome").textContent = R.nome;
+    $("fimTitulo").textContent = R.titulo;
+    $("fimLegenda").textContent = R.legenda;
+    $("fimPontos").textContent = fmt(R.pontos);
+    $("fimAcertos").textContent = R.acertos + " de " + TOTAL + " acertos";
+    $("fimGrade").textContent = R.grade.join("");
+    var box = $("fimDestaques"); box.textContent = "";
+    R.destaques.forEach(function (d) {
+      var p = el("p", "destaque " + d.tipo);
+      p.appendChild(el("b", null, d.rotulo));
+      p.appendChild(el("span", null, d.texto));
+      box.appendChild(p);
     });
+    textoZap = "⚖️ quiz do conselho ୨୧\n" + R.nome + ": " + fmt(R.pontos) + " pts (" + R.acertos + "/" + TOTAL + ")\n" +
+      R.titulo + "\n" + R.grade.join("") + "\n" + linkDoQuiz();
+    $("btZap").href = "https://wa.me/?text=" + encodeURIComponent(textoZap);
+    $("btSalvar").textContent = "Salvar imagem";
+    mostra("tFim");
+    // gera o PNG já, para o compartilhar do celular sair direto do toque
+    cardPronto = window.QuizCard.gerar(R, linkDoQuiz()).catch(function () { return null; });
   }
 
   function linkDoQuiz() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
-  function montarZap(pos) {
-    textoZap = "⚖️ quiz do conselho ୨୧\n" +
-      jogador.nome + ": " + fmt(P.pontos) + " pts (" + P.acertos + "/" + TOTAL + ")" + (pos ? " · #" + pos + " no ranking" : "") + "\n" +
-      P.grade.join("") + "\n" + linkDoQuiz();
-    $("btZap").href = "https://wa.me/?text=" + encodeURIComponent(textoZap);
+
+  /* salvar imagem */
+  var modal = $("modal");
+  function emFrame() { try { return window.self !== window.top; } catch (x) { return true; } }
+  function mostrarModal(card) {
+    $("modalImg").src = card.url;
+    $("modalBaixar").href = card.url;
+    $("modalDica").textContent = emFrame()
+      ? "Toque e segure a imagem para salvar (no computador, botão direito e “Salvar imagem”)."
+      : "Pronto! Baixe o PNG ou toque e segure a imagem para salvar.";
+    modal.hidden = false;
   }
+  $("modalFechar").addEventListener("click", function () { modal.hidden = true; });
+  $("btSalvar").addEventListener("click", function () {
+    var bt = this;
+    bt.textContent = "Gerando…";
+    cardPronto.then(function (card) {
+      bt.textContent = "Salvar imagem";
+      if (!card) {
+        bt.textContent = "Não deu, toque de novo";
+        cardPronto = window.QuizCard.gerar(R, linkDoQuiz()).catch(function () { return null; });
+        return;
+      }
+      var arq = null;
+      try { arq = new File([card.blob], "quiz-conselho.png", { type: "image/png" }); } catch (e) { arq = null; }
+      if (arq && !emFrame() && navigator.canShare && navigator.canShare({ files: [arq] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+        navigator.share({ files: [arq], title: "quiz do conselho" })
+          .catch(function (err) { if (!err || err.name !== "AbortError") mostrarModal(card); });
+        return;
+      }
+      mostrarModal(card);
+    });
+  });
+
   $("btCopiar").addEventListener("click", function () {
     var bt = this;
     var ok = function () { bt.textContent = "Copiado ♡"; setTimeout(function () { bt.textContent = "Copiar texto"; }, 1600); };
@@ -304,71 +314,22 @@
     document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { /* sem cópia */ } document.body.removeChild(t);
   }
   $("btDeNovo").addEventListener("click", function () { comecar(jogador); });
-  $("btRankingFim").addEventListener("click", function () { abrirRanking(); });
+  $("btTrocar").addEventListener("click", function () { mostra("tAbertura"); });
 
-  /* ---------------- ranking ---------------- */
-  var abaAtual = "geral";
-  function abrirRanking() { mostra("tRanking"); desenharRanking(); }
-  function trocarAba(a) {
-    abaAtual = a;
-    $("abaGeral").classList.toggle("ativa", a === "geral"); $("abaGeral").setAttribute("aria-selected", a === "geral");
-    $("abaConhece").classList.toggle("ativa", a === "conhece"); $("abaConhece").setAttribute("aria-selected", a === "conhece");
-    desenharRanking();
-  }
-  $("abaGeral").addEventListener("click", function () { trocarAba("geral"); });
-  $("abaConhece").addEventListener("click", function () { trocarAba("conhece"); });
-  $("btJogarRanking").addEventListener("click", function () { if (jogador) comecar(jogador); else mostra("tAbertura"); });
-  $("btInicio").addEventListener("click", function () { mostra("tAbertura"); });
-
-  function desenharRanking() {
-    var box = $("listaRanking"); box.textContent = "";
-    box.appendChild(el("p", "vazio", "Abrindo os autos…"));
-    Ranking.listar().then(function (lista) {
-      box.textContent = "";
-      $("rankingModo").textContent = Ranking.textoModo();
-      if (abaAtual === "geral") desenharGeral(box, lista); else desenharConhece(box, lista);
+  // teste: ?demo=PONTOS abre a sentença de uma partida simulada (só com o parâmetro na URL)
+  if (Q.has("demo")) {
+    jogador = { nome: limpaNome(Q.get("nome")) || "gustv", membro: true };
+    P = { perguntas: sortear(), i: 0, pontos: 0, acertos: 0, grade: [], hist: [], conhece: {} };
+    var alvo = Math.max(0, Math.min(10000, parseInt(Q.get("demo"), 10) || 0));
+    P.perguntas.forEach(function (p, k) {
+      var certo = alvo > 0 && (k < Math.ceil(alvo / 1000) || alvo === 10000), tempo = 1800 + k * 500;
+      var ganho = certo ? Math.min(1000, Math.round(alvo / Math.max(1, Math.ceil(alvo / 1000)))) : 0;
+      P.pontos += ganho; if (certo) P.acertos++;
+      P.grade.push(certo ? (k % 3 ? "🟩" : "🟨") : (k % 2 ? "🟥" : "⬛"));
+      var errada = p.tipo === "quem" ? MEMBROS.filter(function (m) { return m !== p.autor; })[0] : "x";
+      P.hist.push({ p: p, certo: certo, tempo: tempo, escolha: certo || k % 2 === 0 ? (certo ? "" : null) : errada, ganho: ganho });
+      if (p.tipo === "quem") { var c = P.conhece[p.autor] || (P.conhece[p.autor] = { a: 0, t: 0 }); c.t++; if (certo) c.a++; }
     });
-  }
-  function desenharGeral(box, lista) {
-    var tops = melhores(lista).slice(0, 30);
-    if (!tops.length) { box.appendChild(el("p", "vazio", "Ninguém depôs ainda. Seja o primeiro.")); return; }
-    var ol = el("ol"), eu = jogador ? jogador.nome.toLowerCase() : "";
-    var medalha = ["🥇", "🥈", "🥉"];
-    tops.forEach(function (t, i) {
-      var li = el("li"); if (t.nome.toLowerCase() === eu) li.className = "eu";
-      li.appendChild(el("span", "pos", medalha[i] || (i + 1) + "º"));
-      li.appendChild(el("span", "nome", t.nome));
-      li.appendChild(el("span", "pts", fmt(t.pontos)));
-      ol.appendChild(li);
-    });
-    box.appendChild(ol);
-  }
-  function desenharConhece(box, lista) {
-    var algum = false;
-    MEMBROS.forEach(function (alvo) {
-      var soma = {};
-      lista.forEach(function (p) {
-        var c = p && p.conhece && p.conhece[alvo];
-        if (!c || !p.nome || p.nome.toLowerCase() === alvo.toLowerCase()) return;
-        var k = p.nome.toLowerCase();
-        var s = soma[k] || (soma[k] = { nome: p.nome, a: 0, t: 0 });
-        s.a += +c.a || 0; s.t += +c.t || 0;
-      });
-      var rk = Object.keys(soma).map(function (k) { return soma[k]; }).filter(function (s) { return s.t > 0; })
-        .sort(function (x, y) { return (y.a / y.t) - (x.a / x.t) || y.a - x.a; });
-      var d = el("div", "alvo");
-      var h = el("h3", null, "Quem mais conhece "); h.appendChild(el("span", "n", alvo)); d.appendChild(h);
-      var p = el("p");
-      if (!rk.length) p.appendChild(el("span", "mini", "ninguém respondeu sobre essa pessoa ainda"));
-      else {
-        algum = true;
-        rk.slice(0, 3).forEach(function (s, i) {
-          if (i) p.appendChild(document.createTextNode(" · "));
-          p.appendChild(el("span", i === 0 ? "lider" : null, (i === 0 ? "♡ " : "") + s.nome + " " + Math.round(100 * s.a / s.t) + "% (" + s.a + "/" + s.t + ")"));
-        });
-      }
-      d.appendChild(p); box.appendChild(d);
-    });
-    if (!algum) box.insertBefore(el("p", "vazio", "Conta quem acerta o “quem mandou essa?” de cada um."), box.firstChild);
+    terminar();
   }
 })();

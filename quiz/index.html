@@ -32,7 +32,6 @@
         </div>
       </form>
     </div>
-    <button class="link" type="button" id="btVerRanking">ver o ranking ♡</button>
   </section>
 
   <!-- partida -->
@@ -59,39 +58,37 @@
     <div class="folha centro">
       <div class="lacre" aria-hidden="true">♡</div>
       <p class="mini" id="fimNome"></p>
+      <h2 class="titulo-res" id="fimTitulo"></h2>
+      <p class="legenda" id="fimLegenda"></p>
       <p class="pontos-grandes" id="fimPontos">0</p>
       <p class="mini" id="fimAcertos"></p>
       <p class="grade" id="fimGrade" aria-label="Resumo das respostas"></p>
-      <p class="posicao" id="fimPosicao"></p>
-      <p class="mini nota-modo" id="fimModo"></p>
+      <div class="destaques" id="fimDestaques"></div>
     </div>
     <div class="acoes">
-      <a class="botao zap" id="btZap" target="_blank" rel="noopener">Compartilhar no zap</a>
+      <button class="botao" type="button" id="btSalvar">Salvar imagem</button>
+      <a class="botao zap" id="btZap" target="_blank" rel="noopener">Mandar no zap</a>
+    </div>
+    <div class="acoes">
       <button class="botao fantasma" type="button" id="btCopiar">Copiar texto</button>
+      <button class="botao fantasma" type="button" id="btDeNovo">Jogar de novo</button>
     </div>
-    <div class="acoes">
-      <button class="botao" type="button" id="btDeNovo">Jogar de novo</button>
-      <button class="botao fantasma" type="button" id="btRankingFim">Ranking</button>
-    </div>
+    <button class="link" type="button" id="btTrocar">trocar de jogador</button>
   </section>
 
-  <!-- ranking -->
-  <section class="tela" id="tRanking">
-    <p class="sessao"><span class="orn">୨୧</span> ranking <span class="orn">୨୧</span></p>
-    <div class="abas" role="tablist">
-      <button class="aba ativa" type="button" role="tab" aria-selected="true" id="abaGeral">Geral</button>
-      <button class="aba" type="button" role="tab" aria-selected="false" id="abaConhece">Quem conhece quem</button>
+  <div class="modal" id="modal" hidden>
+    <div class="modal-caixa">
+      <img id="modalImg" alt="Card com o resultado da partida">
+      <p class="modal-dica" id="modalDica"></p>
+      <div class="acoes">
+        <a class="botao" id="modalBaixar" download="quiz-conselho.png">Baixar PNG</a>
+        <button class="botao fantasma" type="button" id="modalFechar">Fechar</button>
+      </div>
     </div>
-    <div class="folha lista" id="listaRanking"></div>
-    <p class="mini nota-modo" id="rankingModo"></p>
-    <div class="acoes">
-      <button class="botao" type="button" id="btJogarRanking">Jogar</button>
-      <button class="botao fantasma" type="button" id="btInicio">Início</button>
-    </div>
-  </section>
+  </div>
 </main>
 <script src="banco.js"></script>
-<script src="firebase-config.js"></script>
+<script src="card.js"></script>
 <script src="quiz.js"></script>
 </body>
 </html>
